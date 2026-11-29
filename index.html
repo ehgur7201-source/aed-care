@@ -294,6 +294,7 @@ img{max-width:100%}
 .aed-type>span{color:var(--muted)}.aed-type b{color:var(--text);font-weight:600}.aed-type em{font-style:normal;color:var(--muted)}
 .aed-type .btn{margin-left:auto;padding:4px 10px}
 .leaflet-popup-content .aed-type .btn{margin-left:0}
+.popup-video video{display:block;width:300px;max-width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;border:1px solid var(--line);margin:4px 0 8px}
 .check-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}.check-item{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-2);font-size:13px}.check-item input{margin-top:4px;accent-color:var(--brand)}
 .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.detail-cell{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-2)}.detail-cell small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.detail-cell b{font-size:13px}
 .timeline{border-left:2px solid var(--line);margin-left:8px;padding-left:16px}.tl-item{position:relative;padding:0 0 12px}.tl-item:before{content:"";position:absolute;left:-23px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}.tl-item time{font-size:12px;color:var(--muted)}.tl-item h5{font-size:13px;margin:2px 0}.tl-item p{font-size:12px;color:var(--text-2)}
@@ -860,18 +861,31 @@ function matchProduct(modelText){
   if(s.includes("NT381"))return {p:PRODUCT_MAP["NT-381"],series:true};
   return null;
 }
-function productGuideHtml(m,modelLabel){
+function productGuideHtml(m,modelLabel,opts){
   const label=String(modelLabel||"").trim();
   if(m){
     const shown=m.series&&label?label:m.p.name;
+    // 지도 팝업(inline): 영상이 있는 제품은 팝업 안에 영상을 바로 넣고, 팝업이 열리면 재생한다
+    if(opts&&opts.inline&&m.p.video){
+      const poster=m.p.video.replace(/\.mp4$/i,".jpg");
+      return `<div class="aed-type"><span>기기 종류</span><b>${esc(shown)}</b>${m.series?`<em>${esc(m.p.name)} 계열 사용법</em>`:""}</div>
+        <div class="popup-video" data-prod-video><video controls playsinline preload="metadata" poster="${esc(poster)}"><source src="${esc(m.p.video)}" type="video/mp4" onerror="this.closest('[data-prod-video]').remove()"></video></div>
+        <button type="button" class="btn sm" data-guide-product="${esc(m.p.id)}" style="margin-bottom:6px">${ico("package",14)} 사용 절차 자세히</button><br>`;
+    }
     return `<div class="aed-type"><span>기기 종류</span><b>${esc(shown)}</b>${m.series?`<em>${esc(m.p.name)} 계열 사용법</em>`:""}${m.p.video
       ?`<button type="button" class="btn sm" data-guide-product="${esc(m.p.id)}" data-guide-play="1">${ico("play",14)} 사용법 영상 보기</button>`
       :`<button type="button" class="btn sm" data-guide-product="${esc(m.p.id)}">${ico("package",14)} 사용법 보기</button>`}</div>`;
   }
   return `<div class="aed-type"><span>기기 종류</span><b>${label?esc(label):"모델 정보 없음"}</b><button type="button" class="btn sm" data-guide-common="${esc(label)}">${ico("package",14)} AED 공통 사용법</button></div>`;
 }
-function deviceGuideHtml(d){return productGuideHtml(matchProduct(d.model)||matchProduct(d.source_model),PRODUCT_MAP[d.model]?"":(d.source_model||d.model));}
-function dbGuideHtml(a){return productGuideHtml(matchProduct(a.source_model),a.source_model);}
+function deviceGuideHtml(d,opts){return productGuideHtml(matchProduct(d.model)||matchProduct(d.source_model),PRODUCT_MAP[d.model]?"":(d.source_model||d.model),opts);}
+function dbGuideHtml(a,opts){return productGuideHtml(matchProduct(a.source_model),a.source_model,opts);}
+/* 팝업 안 영상: 열리면 재생(막히면 음소거 재생), 닫히면 정지 */
+function bindPopupVideo(map){
+  map.on("popupopen",e=>{const el=e.popup&&e.popup.getElement&&e.popup.getElement();const v=el&&el.querySelector("video");if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});});});
+  map.on("popupclose",e=>{const el=e.popup&&e.popup.getElement&&e.popup.getElement();if(el)el.querySelectorAll("video").forEach(v=>{try{v.pause();}catch(err){}});});
+}
+const POPUP_OPTS={maxWidth:340,minWidth:280};
 /* 등록된 제품과 맞지 않는 모델: AED 공통 절차를 안내 */
 function openCommonGuide(label){
   openModal(`
@@ -1190,6 +1204,7 @@ function initializeMap(devices){
   try{
     const many=valid.length>LIGHT_MARKER_OVER;
     _map=L.map("map",{zoomControl:true,preferCanvas:!many,zoomAnimation:!many,markerZoomAnimation:!many,fadeAnimation:!many}).setView([36.3,127.8],7);
+    bindPopupVideo(_map);
     valid.forEach(d=>addDeviceMarker(d,valid.length>LIGHT_MARKER_OVER));
     if(valid.length===1)_map.setView([Number(valid[0].lat),Number(valid[0].lng)],16);
     else if(valid.length>1)_map.fitBounds(L.latLngBounds(valid.map(d=>[Number(d.lat),Number(d.lng)])),{padding:[28,28],maxZoom:15});
@@ -1249,7 +1264,7 @@ const LIGHT_MARKER_OVER=300;
 function addDeviceMarker(d,light){
   const lat=Number(d.lat),lng=Number(d.lng);if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat===0&&lng===0)return null;
   const st=deviceStatus(d);
-  if(light){if(!_map._lightRenderer)_map._lightRenderer=L.svg({padding:.3});const m=L.circleMarker([lat,lng],{renderer:_map._lightRenderer,radius:6,color:"#fff",weight:1.5,fillColor:markerColor(st.level),fillOpacity:.95}).addTo(_map);m.bindPopup(()=>popupHtml(Store.getDevice(d.id)||d));_markers[d.id]=m;return m;}
+  if(light){if(!_map._lightRenderer)_map._lightRenderer=L.svg({padding:.3});const m=L.circleMarker([lat,lng],{renderer:_map._lightRenderer,radius:6,color:"#fff",weight:1.5,fillColor:markerColor(st.level),fillOpacity:.95}).addTo(_map);m.bindPopup(()=>popupHtml(Store.getDevice(d.id)||d),POPUP_OPTS);_markers[d.id]=m;return m;}
   const icon=L.divIcon({className:"",html:
     `<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
       background:${markerColor(st.level)};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);
@@ -1257,7 +1272,7 @@ function addDeviceMarker(d,light){
       <span style="transform:rotate(45deg);color:#fff;font-size:14px;font-weight:600;display:grid">${ico("heart",14)}</span></div>`,
     iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-26]});
   const m=L.marker([lat,lng],{icon}).addTo(_map);
-  m.bindPopup(popupHtml(d,st));
+  m.bindPopup(popupHtml(d,st),POPUP_OPTS);
   _markers[d.id]=m;
 }
 function popupHtml(d,st){
@@ -1271,7 +1286,7 @@ function popupHtml(d,st){
     <span class="muted" style="font-size:12px">${esc(d.address)}</span><br>
     <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">${accessBadge(acc)}${conditionBadge(cond)}</div>
     <span style="font-size:12px;color:var(--text-2)">${esc(acc.reason)}</span><br>
-    ${deviceGuideHtml(d)}
+    ${deviceGuideHtml(d,{inline:true})}
     ${field("상세 위치",loc)}
     ${field("운영시간표",hasAccessSchedule(d)?scheduleSummary(d):"")}
     ${field("출입 메모",[d.access_note,d.hours,d.access].filter(Boolean).join(" · "))}
@@ -1435,7 +1450,7 @@ function dbPopupHtml(a){
     <span style="font-size:12px;color:var(--text-2)">${esc(a.address)}</span><br>
     ${a.detail_address?`<span style="font-size:12px;color:var(--text-2)">상세 위치: ${esc(a.detail_address)}</span><br>`:""}
     ${device?`<span style="font-size:12px;color:var(--text-2)">제조사·모델: ${esc(device)}</span><br>`:""}
-    ${dbGuideHtml(a)}
+    ${dbGuideHtml(a,{inline:true})}
     <span style="font-size:12px;color:var(--muted);font-weight:600;display:block;margin-top:8px">기관 확인 정보</span>
     <span class="badge neutral">출입: 출입 미확인</span> <span class="badge neutral">기기: 상태 미확인</span><br>
     <span style="font-size:12px;color:var(--muted)">기관이 확인한 운영시간·점검 기록이 없습니다.</span><br>
@@ -1471,7 +1486,7 @@ function renderDbLayer(){
     _dbLayer.clearLayers();_dbMarkers={};
     items.forEach(a=>{const lat=Number(a.latitude),lng=Number(a.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
       const m=L.circleMarker([lat,lng],{radius:7,color:"#fff",weight:2,fillColor:"#0f8b8d",fillOpacity:.9});
-      m.bindPopup(dbPopupHtml(a));m.on("click",()=>{_dbActiveId=a.id;});m.addTo(_dbLayer);_dbMarkers[a.id]=m;});
+      m.bindPopup(dbPopupHtml(a),POPUP_OPTS);m.on("click",()=>{_dbActiveId=a.id;});m.addTo(_dbLayer);_dbMarkers[a.id]=m;});
     if(_dbActiveId&&_dbMarkers[_dbActiveId])_dbMarkers[_dbActiveId].openPopup();
   }
   renderDbItems(items);
