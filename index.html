@@ -271,6 +271,20 @@ img{max-width:100%}
 .filter-panel{display:grid;grid-template-columns:minmax(210px,2fr) repeat(3,minmax(130px,1fr));gap:8px;margin-bottom:16px}
 .filter-panel.map-filter{grid-template-columns:minmax(180px,1fr) minmax(130px,.55fr);margin:0 0 8px}
 .filter-summary{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.list-tabs-wrap{margin:0 0 8px}
+.list-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.list-tab{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border-radius:7px;font-size:13px;font-weight:600;color:var(--text-2);transition:var(--ease);white-space:nowrap}
+.list-tab span{font-size:11px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.list-tab:hover{background:var(--surface-2)}
+.list-tab.active{background:var(--surface-2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.list-tab.active span{color:var(--accent)}
+.list-sub{display:flex;gap:4px;margin-top:8px}
+.list-sub-btn{flex:1;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:600;color:var(--text-2);transition:var(--ease)}
+.list-sub-btn span{color:var(--muted);font-weight:500;margin-left:4px;font-variant-numeric:tabular-nums}
+.list-sub-btn:hover{background:var(--surface-2)}
+.list-sub-btn.active{border-color:var(--accent);color:var(--text);background:rgba(61,134,255,.10)}
+.list-hint{font-size:12px;color:var(--muted);margin-top:8px}
+.aed-item .meta .dist{color:var(--text);font-weight:600}
 .check-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}.check-item{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-2);font-size:13px}.check-item input{margin-top:4px;accent-color:var(--brand)}
 .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.detail-cell{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-2)}.detail-cell small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.detail-cell b{font-size:13px}
 .timeline{border-left:2px solid var(--line);margin-left:8px;padding-left:16px}.tl-item{position:relative;padding:0 0 12px}.tl-item:before{content:"";position:absolute;left:-23px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}.tl-item time{font-size:12px;color:var(--muted)}.tl-item h5{font-size:13px;margin:2px 0}.tl-item p{font-size:12px;color:var(--text-2)}
@@ -1113,12 +1127,26 @@ Views.map=function(host){
           <input class="control" id="aedSearch" aria-label="AED 장소, 주소, 모델 검색" placeholder="장소·주소·건물·모델 검색">
           <select class="control" id="mapStatus" aria-label="AED 상태 필터"><option value="">모든 상태</option>${Object.entries(STATUS_DEF).map(([code,x])=>`<option value="${code}">${x.label}</option>`).join("")}</select>
         </div>
+        <div class="list-tabs-wrap" id="listTabs"></div>
         <div class="filter-summary" id="mapCount"></div><div id="aedItems"></div><div id="dbItems"></div>
       </div><section class="map-stage"><div id="map" aria-label="AED 위치 지도"></div><div class="map-status-notice warn" id="mapStatusNotice" role="status">지도 초기화 중…</div></section>
     </div>`;
   host.querySelector("[data-go]").addEventListener("click",()=>go("products"));host.querySelector("#useBtn").addEventListener("click",openUseModal);
   initializeMap(devices);
-  const applyFilters=()=>{const q=$("#aedSearch").value,status=$("#mapStatus").value;_mapFilter={q,status};refreshDbView();const filtered=devices.filter(d=>(!normalizeSearch(q)||deviceSearchText(d).includes(normalizeSearch(q)))&&(!status||deviceStatus(d).code===status));const visible=new Set(filtered.map(d=>d.id));if(_map)Object.entries(_markers).forEach(([id,m])=>{if(visible.has(id)){if(!_map.hasLayer(m))m.addTo(_map);}else if(_map.hasLayer(m))_map.removeLayer(m);});else updateStaticMapVisibility(visible);renderAedItems(filtered);$("#mapCount").textContent=`검색 결과 ${filtered.length}대 / 전체 ${devices.length}대`;};
+  const applyFilters=()=>{const q=$("#aedSearch").value,status=$("#mapStatus").value;_mapFilter={q,status,tab:_listTab,inspect:_inspectFilter};refreshDbView();const base=devices.filter(d=>(!normalizeSearch(q)||deviceSearchText(d).includes(normalizeSearch(q)))&&(!status||deviceStatus(d).code===status));
+    // 목록 탭: 사용 가능만 / 가까운 순 / 점검 기록 유무
+    const counts={all:base.length,usable:0,inspected:0};base.forEach(d=>{if(isUsableNow(d))counts.usable++;if(hasInspection(d))counts.inspected++;});
+    let filtered=base;
+    if(_listTab==="usable")filtered=base.filter(isUsableNow);
+    else if(_listTab==="inspect")filtered=base.filter(d=>hasInspection(d)===(_inspectFilter==="yes"));
+    const ref=_listTab==="all"?null:listRefPoint();
+    renderListTabs(counts,ref);
+    const visible=new Set(filtered.map(d=>d.id));if(_map)Object.entries(_markers).forEach(([id,m])=>{if(visible.has(id)){if(!_map.hasLayer(m))m.addTo(_map);}else if(_map.hasLayer(m))_map.removeLayer(m);});else updateStaticMapVisibility(visible);renderAedItems(filtered,{ref,tab:_listTab});$("#mapCount").textContent=`검색 결과 ${filtered.length}대 / 전체 ${devices.length}대`;};
+  _mapApplyFilters=applyFilters;
+  host.querySelector("#listTabs").addEventListener("click",e=>{
+    const t=e.target.closest("[data-list-tab]");if(t){_listTab=t.dataset.listTab;applyFilters();return;}
+    const s=e.target.closest("[data-inspect]");if(s){_inspectFilter=s.dataset.inspect;applyFilters();}
+  });
   ["aedSearch","mapStatus"].forEach(id=>{$("#"+id).addEventListener("input",applyFilters);$("#"+id).addEventListener("change",applyFilters);});
   applyFilters();$("#locBtn").addEventListener("click",locateUser);
   // 관리자 화면(다른 탭)에서 상태가 바뀌면 지도 마커·목록·추천을 다시 계산
@@ -1170,19 +1198,47 @@ function popupHtml(d,st){
       style="color:var(--accent);font-size:12px;font-weight:600;text-decoration:underline">길찾기(실제 경로) →</a>
     <span style="font-size:12px;color:var(--muted);display:block">※ 지도 직선거리와 실제 도보 경로는 다를 수 있습니다.</span></div>`;
 }
-function renderAedItems(list){
+/* ---------- 목록 탭: 전체 / 사용 가능 / 가까운 순 / 점검 유무 ----------
+   사용 가능 = 추천의 '확인된 후보'와 같은 기준(지금 출입 가능 + 관리자 점검 기록 확인).
+   거리는 기준 위치(내 위치·검색한 장소·시연 기준 위치, 없으면 지도 중심)에서의 직선거리. */
+let _listTab="all",_inspectFilter="yes",_mapApplyFilters=null;
+const LIST_TABS=[["all","전체"],["usable","사용 가능"],["near","가까운 순"],["inspect","점검 유무"]];
+function isUsableNow(d){return accessStatus(d).state==="open"&&deviceCondition(d).code==="checked";}
+function hasInspection(d){return !!Store.lastInspection(d);}
+function listRefPoint(){
+  if(_userLoc)return {lat:Number(_userLoc.lat),lng:Number(_userLoc.lng),label:(_recoState.ref&&_recoState.ref.label)||"기준 위치"};
+  if(_map){const c=_map.getCenter();return {lat:c.lat,lng:c.lng,label:"지도 중심"};}
+  if(isDemoMode())return {...DEMO_REF};
+  return null;
+}
+function renderListTabs(counts,ref){
+  const box=$("#listTabs");if(!box)return;
+  const fe=box.contains(document.activeElement)?document.activeElement:null;
+  const refocus=fe?(fe.dataset.inspect?`[data-inspect="${_inspectFilter}"]`:`[data-list-tab="${_listTab}"]`):"";
+  const num={all:counts.all,usable:counts.usable,near:counts.all,inspect:counts.inspected};
+  const refText=ref?`${esc(ref.label)}에서 직선거리 가까운 순`:"기준 위치가 없어 등록 순으로 표시합니다. ‘내 위치’를 눌러 주세요";
+  const hint={all:"",usable:`지금 출입 가능하고 관리자 점검 기록이 확인된 기기만 · ${refText}`,near:refText,inspect:`관리자 점검 기록 유무로 구분 · ${refText}`}[_listTab];
+  box.innerHTML=`<div class="list-tabs" role="tablist" aria-label="AED 목록 보기 방식">${LIST_TABS.map(([id,label])=>`<button type="button" role="tab" class="list-tab${_listTab===id?" active":""}" aria-selected="${_listTab===id}" data-list-tab="${id}">${label}<span>${num[id].toLocaleString("ko-KR")}</span></button>`).join("")}</div>
+    ${_listTab==="inspect"?`<div class="list-sub" role="group" aria-label="점검 기록 유무"><button type="button" class="list-sub-btn${_inspectFilter==="yes"?" active":""}" aria-pressed="${_inspectFilter==="yes"}" data-inspect="yes">점검 기록 있음 <span>${counts.inspected.toLocaleString("ko-KR")}</span></button><button type="button" class="list-sub-btn${_inspectFilter==="no"?" active":""}" aria-pressed="${_inspectFilter==="no"}" data-inspect="no">점검 기록 없음 <span>${(counts.all-counts.inspected).toLocaleString("ko-KR")}</span></button></div>`:""}
+    ${hint?`<div class="list-hint">${hint}</div>`:""}`;
+  if(refocus){const t=box.querySelector(refocus);if(t)t.focus();}
+}
+const LIST_EMPTY={usable:["지금 사용 가능으로 확인된 기기가 없습니다","출입 시간이 아니거나 점검 기록이 없는 기기는 ‘전체’ 탭에서 확인하세요."],inspect:["해당하는 기기가 없습니다","다른 검색어나 상태를 선택해 보세요."]};
+function renderAedItems(list,opts={}){
   const box=$("#aedItems");if(!box)return;
   if(!list.length&&!publicDevices().length){box.innerHTML=`<div class="db-note">관리 등록된 AED는 아직 없습니다. 아래 공공 AED 목록과 지도를 확인하세요.</div>`;return;}
-  if(!list.length){box.innerHTML=`<div class="empty"><div class="ic">${ico("search",24)}</div><b>결과 없음</b><p>다른 검색어를 입력해 보세요.</p></div>`;return;}
-  const LIST_MAX=60,total=list.length;
-  if(total>LIST_MAX){const c=_userLoc||(_map?_map.getCenter():DEMO_REF);list=list.map(d=>[distanceMeters(c.lat,c.lng,Number(d.lat),Number(d.lng)),d]).sort((x,y)=>x[0]-y[0]).slice(0,LIST_MAX).map(x=>x[1]);}
+  if(!list.length){const [t,p]=LIST_EMPTY[opts.tab]||["결과 없음","다른 검색어를 입력해 보세요."];box.innerHTML=`<div class="empty"><div class="ic">${ico("search",24)}</div><b>${t}</b><p>${p}</p></div>`;return;}
+  const LIST_MAX=60,total=list.length;let dist=null;
+  if(opts.ref){const r=opts.ref;dist=new Map();list.forEach(d=>{const m=distanceMeters(r.lat,r.lng,Number(d.lat),Number(d.lng));dist.set(d.id,Number.isFinite(m)?m:Infinity);});list=list.slice().sort((a,b)=>dist.get(a.id)-dist.get(b.id)).slice(0,LIST_MAX);}
+  else if(total>LIST_MAX){const c=_userLoc||(_map?_map.getCenter():DEMO_REF);list=list.map(d=>[distanceMeters(c.lat,c.lng,Number(d.lat),Number(d.lng)),d]).sort((x,y)=>x[0]-y[0]).slice(0,LIST_MAX).map(x=>x[1]);}
   box.innerHTML=`<div class="db-head">기관 등록 AED ${total.toLocaleString("ko-KR")}대 <span>기관 확인 정보${total>LIST_MAX?` · 기준 위치에서 가까운 ${LIST_MAX}대 표시`:""}</span></div>`+list.map(d=>{
     const st=deviceStatus(d);const last=Store.lastInspection(d);const acc=accessStatus(d),cond=deviceCondition(d);
+    const dm=dist?dist.get(d.id):null;
     return `<div class="aed-item" data-id="${d.id}" tabindex="0" role="button" aria-label="${esc(d.name)} 지도에서 보기">
       <div class="ai-top"><strong>${esc(d.name)}</strong>${demoTag(d)}${statusBadge(st)}</div>
       <div class="addr">${esc(d.address)}</div>
       <div class="reco-badges" style="margin-top:8px">${accessBadge(acc)}${conditionBadge(cond)}</div>
-      <div class="meta"><span>배터리 ~${d.battery_expiry||"-"}</span><span>패드 ~${d.pad_expiry||"-"}</span><span>점검 ${last?last.date:"없음"}</span></div>
+      <div class="meta">${dm!=null&&Number.isFinite(dm)?`<span class="dist">직선 ${fmtDist(dm)}</span>`:""}<span>배터리 ~${d.battery_expiry||"-"}</span><span>패드 ~${d.pad_expiry||"-"}</span><span>점검 ${last?last.date:"없음"}</span></div>
       <button class="btn sm block" data-detail="${d.id}" style="margin-top:8px">상세 정보</button>
     </div>`;}).join("");
   box.querySelectorAll("[data-detail]").forEach(btn=>btn.addEventListener("click",e=>{e.stopPropagation();openDeviceDetail(btn.dataset.detail);}));
@@ -1211,7 +1267,7 @@ function fmtCount(n){return n>=10000?`${(n/10000).toFixed(1).replace(/\.0$/,"")}
 function renderDbClusters(){
   if(_dbClusterLayer)_dbClusterLayer.clearLayers();
   if(!_map||!_dbClusterLayer||!_dbPoints||_map.getZoom()>=DB_MIN_ZOOM)return 0;
-  if(_mapFilter.status&&_mapFilter.status!=="unverified")return 0;
+  if(dbHiddenReason())return 0;
   const z=_map.getZoom(),b=_map.getBounds().pad(0.1),S=_dbPoints.scale||100000,P=_dbPoints.points,cell=z>=10?52:64,world=256*Math.pow(2,z);
   const minLat=b.getSouth(),maxLat=b.getNorth(),minLng=b.getWest(),maxLng=b.getEast(),view=_map.getBounds();
   const cells=new Map();let inView=0;
@@ -1242,10 +1298,10 @@ function flyToSido(name){
 }
 function renderDbOverview(inView){
   const box=$("#dbItems");if(!box||!_dbPoints)return;
-  const q=normalizeSearch(_mapFilter.q),hidden=_mapFilter.status&&_mapFilter.status!=="unverified";
+  const q=normalizeSearch(_mapFilter.q),hidden=dbHiddenReason();
   const sido=_dbPoints.sido.filter(s=>s.name!=="미상"&&(!q||normalizeSearch(s.name).includes(q)));
   box.innerHTML=`<div class="db-head">전국 공공 AED ${Number(_dbPoints.count).toLocaleString("ko-KR")}곳 <span>SafeMap DB</span></div>
-    <div class="db-note">${hidden?"선택한 상태 필터에는 공공 AED(상태 미확인)가 포함되지 않아 지도에서 숨겼습니다.":`현재 화면 ${Number(inView||0).toLocaleString("ko-KR")}곳 · 숫자 원이나 지역을 누르면 확대됩니다. 동네 단위까지 확대하면 개별 위치와 상세 정보가 나옵니다.`}</div>
+    <div class="db-note">${hidden?esc(hidden):`현재 화면 ${Number(inView||0).toLocaleString("ko-KR")}곳 · 숫자 원이나 지역을 누르면 확대됩니다. 동네 단위까지 확대하면 개별 위치와 상세 정보가 나옵니다.`}</div>
     <div class="db-sido">${sido.map(s=>`<button type="button" class="db-sido-btn" data-sido="${esc(s.name)}"><b>${esc(s.name)}</b><span>${Number(s.count).toLocaleString("ko-KR")}곳</span></button>`).join("")||'<div class="db-note">검색어와 일치하는 지역이 없습니다.</div>'}</div>`;
   box.querySelectorAll("[data-sido]").forEach(btn=>btn.addEventListener("click",()=>{if(_map)flyToSido(btn.dataset.sido);else toast("배경지도 제한으로 지역 이동을 할 수 없습니다. ‘내 위치’로 가까운 AED를 확인하세요.");}));
 }
@@ -1255,9 +1311,16 @@ async function checkDbConfigured(){return (await dbHealth())==="configured";}
 /* 검색어·상태 필터 적용. 관리 등록 기기와의 중복은 '공공데이터 원본 ID' 연결로만 판단한다.
    (이름·주소·좌표가 비슷하다는 이유로 자동으로 합치지 않음) */
 function linkedPublicIds(){return new Set(publicDevices().map(d=>String(d.public_source_id||"")).filter(Boolean));}
+/* 공공 AED(SafeMap)는 출입·점검 정보가 없으므로 '상태 미확인' 외 상태 필터, '사용 가능' 탭, '점검 기록 있음'에서 숨긴다 */
+function dbHiddenReason(){
+  if(_mapFilter.status&&_mapFilter.status!=="unverified")return "선택한 상태 필터에는 공공 AED(상태 미확인)가 포함되지 않아 지도에서 숨겼습니다.";
+  if(_mapFilter.tab==="usable")return "공공 AED는 기관이 확인한 출입·점검 정보가 없어 ‘사용 가능’ 탭에서는 숨겼습니다.";
+  if(_mapFilter.tab==="inspect"&&_mapFilter.inspect==="yes")return "공공 AED에는 관리자 점검 기록이 없어 ‘점검 기록 있음’에서는 숨겼습니다.";
+  return "";
+}
 function dbVisibleItems(){
-  const q=normalizeSearch(_mapFilter.q),status=_mapFilter.status;
-  if(status&&status!=="unverified")return [];
+  const q=normalizeSearch(_mapFilter.q);
+  if(dbHiddenReason())return [];
   const linked=linkedPublicIds();
   return _dbItems.filter(a=>!linked.has(String(a.id))&&(!q||normalizeSearch([a.name,a.address,a.detail_address,a.sido,a.gugun,a.source_maker,a.source_model].join(" ")).includes(q)));
 }
@@ -1289,7 +1352,7 @@ function renderDbItems(items,message){
       ${a.detail_address?`<div class="addr">${esc(a.detail_address)}</div>`:""}
       ${a.distance_m!=null?`<div class="meta"><span>${_dbOriginLabel} 직선거리 ${fmtDist(a.distance_m)}</span></div>`:""}
     </div>`).join("")+(items.length>shown.length?`<div class="db-note">가까운 순 ${DB_LIST_LIMIT}곳만 목록에 표시합니다. 나머지는 지도에서 확인하세요.</div>`:"")
-    :`<div class="db-note">${_dbItems.length?"DB 조회 성공 · 검색어·상태 필터에 맞는 공공 AED 0건":"DB 조회 성공 · 이 지도 범위의 공공 AED 0건"}</div>`);
+    :`<div class="db-note">${dbHiddenReason()?esc(dbHiddenReason()):_dbItems.length?"DB 조회 성공 · 검색어·상태 필터에 맞는 공공 AED 0건":"DB 조회 성공 · 이 지도 범위의 공공 AED 0건"}</div>`);
   box.querySelectorAll("[data-db-id]").forEach(it=>{const select=()=>{
     const a=_dbItems.find(x=>String(x.id)===it.dataset.dbId);if(!a)return;_dbActiveId=a.id;
     box.querySelectorAll(".db-item").forEach(x=>x.classList.remove("active"));it.classList.add("active");
@@ -2623,6 +2686,7 @@ async function runRecommendations(ref,resetSkip){
   _recoState.result=result;_recoState.phase="done";renderRecoPanel();
   if(_map&&window.L){if(_userMarker)_map.removeLayer(_userMarker);_userMarker=L.circleMarker([ref.lat,ref.lng],{radius:9,color:"#2f6bff",fillColor:"#2f6bff",fillOpacity:.9,weight:3}).addTo(_map).bindTooltip(ref.label);}
   _userLoc=window.L&&typeof L.latLng==="function"?L.latLng(ref.lat,ref.lng):{lat:ref.lat,lng:ref.lng};
+  if(activeView==="map"&&_mapApplyFilters&&_listTab!=="all"&&$("#listTabs"))_mapApplyFilters(); // 기준 위치가 바뀌면 거리순 다시 계산
   return result;
 }
 async function recoUseMyLocation(){
