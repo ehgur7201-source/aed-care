@@ -69,7 +69,7 @@ D1 무료 플랜은 하루 쓰기 10만 행, 읽기 500만 행이며, 넘으면 
 
 - `GET /api/aeds?bbox=minLng,minLat,maxLng,maxLat&lat=&lng=&limit=800`: 영역 안의 AED (최대 2000건, 기준점이 있으면 가까운 순)
 - `GET /api/aeds/nearest?lat=&lng=&radius=3000&limit=10`: 반경(직선거리, 100m~30km) 안 AED를 거리순으로 반환 (`totalInRadius`, `distanceType: straight_line`)
-- `GET /api/aeds/search?q=부산시청`: 이름·주소로 기준 위치를 직접 고를 때 사용
+- `GET /api/aeds/search?q=광주 동구청`: 이름·주소로 기준 위치를 직접 고를 때 사용
 - `GET /api/aeds/item?id=원본ID`: SafeMap 원본 ID와 정확히 일치하는 1건 (연결 검증용, 없으면 404)
 - `GET /api/aeds/points`: 전국 AED 좌표 전체와 시도별 건수 (gzip)
 - 응답에는 이름·주소·좌표·제조사·모델·거리만 포함되며 담당자 이름·연락처는 포함하지 않습니다.

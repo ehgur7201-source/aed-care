@@ -443,7 +443,7 @@ class AEDCareHandler(SimpleHTTPRequestHandler):
         )
 
     def handle_aeds_search(self, query: str) -> None:
-        """GET /api/aeds/search?q=부산시청&limit=10 — 장소·주소로 기준 위치를 직접 고를 때 사용."""
+        """GET /api/aeds/search?q=광주 동구청&limit=10 — 장소·주소로 기준 위치를 직접 고를 때 사용."""
         params = urllib.parse.parse_qs(query)
         q = ((params.get("q") or [""])[0]).strip()[:60]
         if len(q) < 2:
