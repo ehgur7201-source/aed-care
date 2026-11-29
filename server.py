@@ -363,7 +363,58 @@ class AEDCareHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/aeds/item":
             self.handle_aeds_item(parsed.query)
             return
+        if parsed.path.startswith("/videos/") and self.headers.get("Range"):
+            self.handle_video_range(parsed.path)
+            return
         super().do_GET()
+
+    def handle_video_range(self, path: str) -> None:
+        """사용법 영상 구간 요청(Range) 처리. 기본 서버는 Range를 몰라 영상 이동이 안 된다."""
+        target = (ROOT / urllib.parse.unquote(path).lstrip("/")).resolve()
+        videos_dir = (ROOT / "videos").resolve()
+        if videos_dir not in target.parents or not target.is_file():
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        size = target.stat().st_size
+        spec = (self.headers.get("Range") or "").strip()
+        try:
+            unit, _, rng = spec.partition("=")
+            if unit.strip().lower() != "bytes" or "," in rng:
+                raise ValueError
+            start_s, _, end_s = rng.strip().partition("-")
+            if start_s:
+                start = int(start_s)
+                end = int(end_s) if end_s else size - 1
+            else:
+                start = max(0, size - int(end_s))
+                end = size - 1
+            end = min(end, size - 1)
+            if start > end:
+                raise ValueError
+        except ValueError:
+            self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.end_headers()
+            return
+        length = end - start + 1
+        self.send_response(HTTPStatus.PARTIAL_CONTENT)
+        self.send_header("Content-Type", self.guess_type(str(target)))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(length))
+        self.end_headers()
+        with target.open("rb") as fh:
+            fh.seek(start)
+            remaining = length
+            try:
+                while remaining > 0:
+                    chunk = fh.read(min(256 * 1024, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
     def handle_aeds_points(self) -> None:
         """GET /api/aeds/points — 전국 AED 좌표 묶음 (gzip 지원)."""

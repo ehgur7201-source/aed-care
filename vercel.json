@@ -7,7 +7,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
-      "excludeFiles": "{vendor/**,images/**,scripts/**,sql/**,index.html,README.md}"
+      "excludeFiles": "{vendor/**,images/**,videos/**,scripts/**,sql/**,index.html,README.md}"
     }
   },
   "rewrites": [
