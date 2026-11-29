@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 <script src="vendor/leaflet/leaflet.js"></script>
 
+<script>
+/* 화면 테마(화이트/블랙)를 그리기 전에 적용해 깜빡임을 막는다. 저장값이 없으면 블랙(기본 디자인) */
+(function(){var t="dark";try{var s=localStorage.getItem("aedcare.theme");if(s==="light"||s==="dark")t=s;}catch(e){}document.documentElement.setAttribute("data-theme",t);})();
+</script>
 <style>
 /* 디자인 정리: unslop 절차 적용 — unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. 아이콘: Lucide (ISC) */
 :root{
@@ -114,7 +118,7 @@ img{max-width:100%}
 .map-stage{position:relative;min-width:0;min-height:520px;border-radius:var(--r-lg);overflow:hidden;background:#151517}
 #map{width:100%;height:100%;min-height:520px;border-radius:var(--r-lg);border:1px solid var(--line);z-index:1;background:
   linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px),#151517;background-size:48px 48px}
-.map-status-notice{position:absolute;left:12px;right:12px;bottom:12px;z-index:500;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);box-shadow:var(--shadow-sm);font-size:12px;color:var(--text-2);pointer-events:none}
+.map-status-notice{position:absolute;left:12px;right:12px;bottom:12px;z-index:500;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);font-size:12px;color:var(--text-2);pointer-events:none}
 #dbItems{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .db-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px}.db-head span{font-size:12px;font-weight:400;color:var(--muted)}
 .db-note{font-size:12px;color:var(--muted);line-height:1.5;padding:8px 2px}.db-item{border-left:3px solid #0f8b8d}
@@ -283,8 +287,13 @@ img{max-width:100%}
 .list-sub-btn span{color:var(--muted);font-weight:500;margin-left:4px;font-variant-numeric:tabular-nums}
 .list-sub-btn:hover{background:var(--surface-2)}
 .list-sub-btn.active{border-color:var(--accent);color:var(--text);background:rgba(61,134,255,.10)}
-.list-hint{font-size:12px;color:var(--muted);margin-top:8px}
+.list-hint{font-size:12px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.status-tabs{max-width:560px;margin-bottom:12px}
 .aed-item .meta .dist{color:var(--text);font-weight:600}
+.aed-type{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:8px 0 4px;font-size:12px;color:var(--text-2)}
+.aed-type>span{color:var(--muted)}.aed-type b{color:var(--text);font-weight:600}.aed-type em{font-style:normal;color:var(--muted)}
+.aed-type .btn{margin-left:auto;padding:4px 10px}
+.leaflet-popup-content .aed-type .btn{margin-left:0}
 .check-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}.check-item{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-2);font-size:13px}.check-item input{margin-top:4px;accent-color:var(--brand)}
 .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.detail-cell{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-2)}.detail-cell small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.detail-cell b{font-size:13px}
 .timeline{border-left:2px solid var(--line);margin-left:8px;padding-left:16px}.tl-item{position:relative;padding:0 0 12px}.tl-item:before{content:"";position:absolute;left:-23px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}.tl-item time{font-size:12px;color:var(--muted)}.tl-item h5{font-size:13px;margin:2px 0}.tl-item p{font-size:12px;color:var(--text-2)}
@@ -391,6 +400,44 @@ img{max-width:100%}
   .home-hero{padding:20px}.home-hero h1{font-size:24px}.cta-grid{grid-template-columns:1fr 1fr}
   .top-right{width:100%;justify-content:flex-end;flex-wrap:wrap}.top-export{order:1}.mode-switch{order:2}
 }
+/* ---------- 화이트 모드 (html[data-theme="light"]) ----------
+   색 변수만 바꾸고, 블랙 전용으로 고정된 배경·글자색만 따로 덮어쓴다 */
+:root{--teal:#3fc7c9}
+.theme-toggle{white-space:nowrap;flex:none}
+html[data-theme="light"]{
+  --bg:#f5f5f7; --surface:#ffffff; --surface-2:#f0f0f3; --line:rgba(0,0,0,.11); --line-soft:rgba(0,0,0,.06);
+  --text:#1d1d1f; --text-2:#3c3c43; --muted:#6e6e73; --faint:#86868b;
+  --accent:#1f6bff; --accent-2:#1858d6; --teal:#0d7f81;
+  --ok:#13804a; --ok-bg:rgba(19,128,74,.09); --ok-line:rgba(19,128,74,.30);
+  --warn:#9a5b00; --warn-bg:rgba(214,138,0,.11); --warn-line:rgba(214,138,0,.38);
+  --danger:#cf2a33; --danger-bg:rgba(207,42,51,.07); --danger-line:rgba(207,42,51,.30);
+  --shadow:0 12px 32px rgba(20,24,33,.12); --shadow-sm:0 1px 2px rgba(20,24,33,.06);
+  color-scheme:light;
+}
+html[data-theme="light"] .topbar{background:rgba(255,255,255,.88)}
+html[data-theme="light"] .map-stage{background:#e9ecf1}
+html[data-theme="light"] #map{background:linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px),#e9ecf1;background-size:48px 48px}
+html[data-theme="light"] .static-map{background:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px),#e9ecf1;background-size:52px 52px,52px 52px,auto}
+html[data-theme="light"] .leaflet-control-attribution{background:rgba(255,255,255,.8)!important}
+html[data-theme="light"] .control{color-scheme:light}
+html[data-theme="light"] .overlay{background:rgba(20,24,33,.35)}
+html[data-theme="light"] ::-webkit-scrollbar-thumb{background:#c7c7cc}
+html[data-theme="light"] .tab.active{background:rgba(31,107,255,.08)}
+html[data-theme="light"] .demo-banner{color:#6b4800;background:rgba(214,138,0,.08);border-color:rgba(214,138,0,.35)}
+html[data-theme="light"] .badge.demo{color:#7a5200;background:rgba(214,138,0,.10);border-color:rgba(214,138,0,.38)}
+/* 랜딩: 파란 히어로·휴대폰 미리보기는 그대로, 검은 섹션만 밝게 */
+html[data-theme="light"] .lp{background:var(--bg)}
+html[data-theme="light"] .lp-dark{background:#fff;color:var(--text)}
+html[data-theme="light"] .lp-dark + .lp-dark{border-top-color:var(--line)}
+html[data-theme="light"] .lp-sub,html[data-theme="light"] .lp-stat span,html[data-theme="light"] .lp-feature-text p:not(.lp-eyebrow),html[data-theme="light"] .lp-link span{color:var(--muted)}
+html[data-theme="light"] .lp-stat,html[data-theme="light"] .lp-feature-art{background:var(--surface-2)}
+html[data-theme="light"] .lp-link{background:var(--surface-2);color:var(--text)}
+html[data-theme="light"] .lp-link:hover{background:#e6e6ea}
+html[data-theme="light"] .lp-link .i,html[data-theme="light"] .lp-eyebrow:not(.light){color:var(--accent)}
+html[data-theme="light"] .lp-note{color:var(--muted)}
+html[data-theme="light"] .lp-dark .lp-link:focus-visible,html[data-theme="light"] .lp-dark .lp-btn:focus-visible{outline-color:var(--text)}
+html[data-theme="light"] .lp-dark .lp-btn.outline{border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .lp-dark .lp-btn.outline:hover{background:var(--surface-2)}
 /* 접근성: 포커스 표시 강화 */
 .btn:focus-visible,.control:focus-visible,.tab:focus-visible,.ms-btn:focus-visible,.filter-chip:focus-visible,.product-card:focus-visible,.cta-card:focus-visible,.aed-item:focus-visible,.reco-place:focus-visible,.db-sido-btn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 </style>
@@ -410,6 +457,7 @@ img{max-width:100%}
       <button class="ms-btn" data-mode="admin">관리자용</button>
     </div>
     <button class="mode-chip" id="infoChip" title="데이터 저장 안내"><span class="dot ok"></span>데모 · 로컬 저장 ⓘ</button>
+    <button class="btn sm theme-toggle" id="themeToggle" type="button"></button>
   </div>
 </header>
 
@@ -443,6 +491,8 @@ function closeModal(){$("#modal").querySelectorAll("video").forEach(v=>{try{v.pa
 window.closeModal=closeModal;
 /* 아이콘: lucide(ISC) 선 아이콘 일부를 내장. 한 세트·한 크기·한 굵기 */
 const ICONS={"home":'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',"map":'<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',"package":'<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',"book":'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',"clock":'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',"dashboard":'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',"wrench":'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',"undo":'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',"tasks":'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',"clipcheck":'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',"flag":'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',"file":'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',"database":'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',"settings":'<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',"lock":'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',"x":'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',"flask":'<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',"siren":'<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/>',"phone":'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',"locate":'<line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>',"search":'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',"check":'<path d="M20 6 9 17l-5-5"/>',"inbox":'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',"alert":'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',"nav":'<polygon points="3 11 22 2 13 21 11 13 3 11"/>',"download":'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',"upload":'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',"link":'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',"refresh":'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',"hand":'<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',"power":'<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',"pad":'<path d="M10 10.01h.01"/><path d="M10 14.01h.01"/><path d="M14 10.01h.01"/><path d="M14 14.01h.01"/><path d="M18 6v11.5"/><path d="M6 6v12"/><rect x="2" y="6" width="20" height="12" rx="2"/>',"zap":'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',"heart":'<path fill="currentColor" stroke="none" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'};
+ICONS.sun='<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
+ICONS.moon='<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
 function ico(name,size=16){const p=ICONS[name];if(!p)return "";return `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;}
 
 /* ============================================================
@@ -795,6 +845,40 @@ const PRODUCTS=[
 ];
 const PRODUCT_MAP={};PRODUCTS.forEach(p=>PRODUCT_MAP[p.id]=p);
 function productName(id){return (PRODUCT_MAP[id]&&PRODUCT_MAP[id].name)||id||"미지정";}
+/* 기기 모델 → 제품 사용법 연결.
+   관리 등록 기기는 d.model(제품 ID), 공공데이터는 제조사 모델명 문자열(예: "NT-381.C", "ReHeart NT381.C", "Heart Keeper")로 판단.
+   NT-381.O/.G/.B/.AI처럼 등록된 제품은 아니지만 같은 NT-381 계열이면 series:true 로 NT-381 사용법을 안내한다. */
+const MODEL_RULES=[["NT381C","NT-381C"],["NT381M","ReHeart"],["NT180","NT-180"],["HEARTKEEPER","HeartKeeper"],["HEARTPRO","HeartPro"]];
+function matchProduct(modelText){
+  const raw=String(modelText||"").trim();if(!raw)return null;
+  if(PRODUCT_MAP[raw])return {p:PRODUCT_MAP[raw],series:false};
+  const s=raw.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  for(const [k,id] of MODEL_RULES)if(s.includes(k))return {p:PRODUCT_MAP[id],series:false};
+  if(s==="NT381"||s==="HEARTPLUSNT381")return {p:PRODUCT_MAP["NT-381"],series:false};
+  if(s==="REHEART")return {p:PRODUCT_MAP.ReHeart,series:false};
+  if(s.includes("NT381"))return {p:PRODUCT_MAP["NT-381"],series:true};
+  return null;
+}
+function productGuideHtml(m,modelLabel){
+  const label=String(modelLabel||"").trim();
+  if(m){
+    const shown=m.series&&label?label:m.p.name;
+    return `<div class="aed-type"><span>기기 종류</span><b>${esc(shown)}</b>${m.series?`<em>${esc(m.p.name)} 계열 사용법</em>`:""}<button type="button" class="btn sm" data-guide-product="${esc(m.p.id)}">${ico("package",14)} 사용법 보기${m.p.video?" · 영상":""}</button></div>`;
+  }
+  return `<div class="aed-type"><span>기기 종류</span><b>${label?esc(label):"모델 정보 없음"}</b><button type="button" class="btn sm" data-guide-common="${esc(label)}">${ico("package",14)} AED 공통 사용법</button></div>`;
+}
+function deviceGuideHtml(d){return productGuideHtml(matchProduct(d.model)||matchProduct(d.source_model),PRODUCT_MAP[d.model]?"":(d.source_model||d.model));}
+function dbGuideHtml(a){return productGuideHtml(matchProduct(a.source_model),a.source_model);}
+/* 등록된 제품과 맞지 않는 모델: AED 공통 절차를 안내 */
+function openCommonGuide(label){
+  openModal(`
+    <div class="modal-head"><h2>AED 공통 사용법</h2><button class="btn sm ghost" onclick="closeModal()" aria-label="닫기">${ico("x")}</button></div>
+    <p style="font-size:13px;color:var(--text-2);margin-bottom:12px">${label?`<b>${esc(label)}</b> 모델의 `:"이 기기의 "}전용 사용법은 아직 등록되지 않아 모든 AED에 공통인 절차를 안내합니다. 기기의 음성 안내를 우선 따르세요.</p>
+    <div class="gi-lbl">사용 절차 (AED 공통 표준)</div>
+    <ol class="prod-steps">${AED_COMMON_STEPS.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn block" type="button" data-common-products>제품별 사용법 전체 보기</button><button class="btn block" onclick="closeModal()">닫기</button></div>`);
+  const b=$("#modal [data-common-products]");if(b)b.addEventListener("click",()=>{closeModal();go("products");});
+}
 
 /* 제품 이미지: 실제 사진(p.img)이 있으면 사진을, 로드 실패 시 오리지널 일러스트로 폴백.
    사진을 images/ 폴더에 넣으면 자동으로 사진이 우선 표시된다. */
@@ -1142,11 +1226,7 @@ Views.map=function(host){
     const ref=_listTab==="all"?null:listRefPoint();
     renderListTabs(counts,ref);
     const visible=new Set(filtered.map(d=>d.id));if(_map)Object.entries(_markers).forEach(([id,m])=>{if(visible.has(id)){if(!_map.hasLayer(m))m.addTo(_map);}else if(_map.hasLayer(m))_map.removeLayer(m);});else updateStaticMapVisibility(visible);renderAedItems(filtered,{ref,tab:_listTab});$("#mapCount").textContent=`검색 결과 ${filtered.length}대 / 전체 ${devices.length}대`;};
-  _mapApplyFilters=applyFilters;
-  host.querySelector("#listTabs").addEventListener("click",e=>{
-    const t=e.target.closest("[data-list-tab]");if(t){_listTab=t.dataset.listTab;applyFilters();return;}
-    const s=e.target.closest("[data-inspect]");if(s){_inspectFilter=s.dataset.inspect;applyFilters();}
-  });
+  bindListTabs(host.querySelector("#listTabs"),applyFilters);
   ["aedSearch","mapStatus"].forEach(id=>{$("#"+id).addEventListener("input",applyFilters);$("#"+id).addEventListener("change",applyFilters);});
   applyFilters();$("#locBtn").addEventListener("click",locateUser);
   // 관리자 화면(다른 탭)에서 상태가 바뀌면 지도 마커·목록·추천을 다시 계산
@@ -1188,6 +1268,7 @@ function popupHtml(d,st){
     <span class="muted" style="font-size:12px">${esc(d.address)}</span><br>
     <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">${accessBadge(acc)}${conditionBadge(cond)}</div>
     <span style="font-size:12px;color:var(--text-2)">${esc(acc.reason)}</span><br>
+    ${deviceGuideHtml(d)}
     ${field("상세 위치",loc)}
     ${field("운영시간표",hasAccessSchedule(d)?scheduleSummary(d):"")}
     ${field("출입 메모",[d.access_note,d.hours,d.access].filter(Boolean).join(" · "))}
@@ -1201,7 +1282,7 @@ function popupHtml(d,st){
 /* ---------- 목록 탭: 전체 / 사용 가능 / 가까운 순 / 점검 유무 ----------
    사용 가능 = 추천의 '확인된 후보'와 같은 기준(지금 출입 가능 + 관리자 점검 기록 확인).
    거리는 기준 위치(내 위치·검색한 장소·시연 기준 위치, 없으면 지도 중심)에서의 직선거리. */
-let _listTab="all",_inspectFilter="yes",_mapApplyFilters=null;
+let _listTab="all",_inspectFilter="yes",_listRerender=null;
 const LIST_TABS=[["all","전체"],["usable","사용 가능"],["near","가까운 순"],["inspect","점검 유무"]];
 function isUsableNow(d){return accessStatus(d).state==="open"&&deviceCondition(d).code==="checked";}
 function hasInspection(d){return !!Store.lastInspection(d);}
@@ -1211,17 +1292,34 @@ function listRefPoint(){
   if(isDemoMode())return {...DEMO_REF};
   return null;
 }
-function renderListTabs(counts,ref){
-  const box=$("#listTabs");if(!box)return;
+function renderListTabs(counts,ref,sel="#listTabs"){
+  const box=$(sel);if(!box)return;
   const fe=box.contains(document.activeElement)?document.activeElement:null;
   const refocus=fe?(fe.dataset.inspect?`[data-inspect="${_inspectFilter}"]`:`[data-list-tab="${_listTab}"]`):"";
   const num={all:counts.all,usable:counts.usable,near:counts.all,inspect:counts.inspected};
-  const refText=ref?`${esc(ref.label)}에서 직선거리 가까운 순`:"기준 위치가 없어 등록 순으로 표시합니다. ‘내 위치’를 눌러 주세요";
+  const refText=ref?`${esc(ref.label)}에서 직선거리 가까운 순`:`기준 위치가 없어 거리순으로 정렬하지 못했습니다 <button type="button" class="btn sm" data-list-locate>${ico("locate",14)} 내 위치 사용</button>`;
   const hint={all:"",usable:`지금 출입 가능하고 관리자 점검 기록이 확인된 기기만 · ${refText}`,near:refText,inspect:`관리자 점검 기록 유무로 구분 · ${refText}`}[_listTab];
   box.innerHTML=`<div class="list-tabs" role="tablist" aria-label="AED 목록 보기 방식">${LIST_TABS.map(([id,label])=>`<button type="button" role="tab" class="list-tab${_listTab===id?" active":""}" aria-selected="${_listTab===id}" data-list-tab="${id}">${label}<span>${num[id].toLocaleString("ko-KR")}</span></button>`).join("")}</div>
     ${_listTab==="inspect"?`<div class="list-sub" role="group" aria-label="점검 기록 유무"><button type="button" class="list-sub-btn${_inspectFilter==="yes"?" active":""}" aria-pressed="${_inspectFilter==="yes"}" data-inspect="yes">점검 기록 있음 <span>${counts.inspected.toLocaleString("ko-KR")}</span></button><button type="button" class="list-sub-btn${_inspectFilter==="no"?" active":""}" aria-pressed="${_inspectFilter==="no"}" data-inspect="no">점검 기록 없음 <span>${(counts.all-counts.inspected).toLocaleString("ko-KR")}</span></button></div>`:""}
     ${hint?`<div class="list-hint">${hint}</div>`:""}`;
   if(refocus){const t=box.querySelector(refocus);if(t)t.focus();}
+}
+/* 탭 묶음 클릭 처리 (지도·점검 현황 공용). rerender: 그 화면의 목록을 다시 그리는 함수 */
+function bindListTabs(box,rerender){
+  _listRerender=rerender;
+  box.addEventListener("click",e=>{
+    const t=e.target.closest("[data-list-tab]");if(t){_listTab=t.dataset.listTab;rerender();return;}
+    const s=e.target.closest("[data-inspect]");if(s){_inspectFilter=s.dataset.inspect;rerender();return;}
+    if(e.target.closest("[data-list-locate]"))listLocate();
+  });
+}
+/* 기준 위치가 없을 때(운영 모드의 점검 현황 등) 현재 위치를 받아 거리순으로 다시 정렬 */
+async function listLocate(){
+  toast("현재 위치 확인 중…");
+  const loc=await requestLocation();
+  if(!loc.ok){toast(loc.message);return;}
+  _recoState.ref={lat:loc.lat,lng:loc.lng,label:"내 위치"};_userLoc={lat:loc.lat,lng:loc.lng};
+  if(_listRerender)_listRerender();
 }
 const LIST_EMPTY={usable:["지금 사용 가능으로 확인된 기기가 없습니다","출입 시간이 아니거나 점검 기록이 없는 기기는 ‘전체’ 탭에서 확인하세요."],inspect:["해당하는 기기가 없습니다","다른 검색어나 상태를 선택해 보세요."]};
 function renderAedItems(list,opts={}){
@@ -1238,16 +1336,18 @@ function renderAedItems(list,opts={}){
       <div class="ai-top"><strong>${esc(d.name)}</strong>${demoTag(d)}${statusBadge(st)}</div>
       <div class="addr">${esc(d.address)}</div>
       <div class="reco-badges" style="margin-top:8px">${accessBadge(acc)}${conditionBadge(cond)}</div>
+      ${deviceGuideHtml(d)}
       <div class="meta">${dm!=null&&Number.isFinite(dm)?`<span class="dist">직선 ${fmtDist(dm)}</span>`:""}<span>배터리 ~${d.battery_expiry||"-"}</span><span>패드 ~${d.pad_expiry||"-"}</span><span>점검 ${last?last.date:"없음"}</span></div>
       <button class="btn sm block" data-detail="${d.id}" style="margin-top:8px">상세 정보</button>
     </div>`;}).join("");
   box.querySelectorAll("[data-detail]").forEach(btn=>btn.addEventListener("click",e=>{e.stopPropagation();openDeviceDetail(btn.dataset.detail);}));
-  box.querySelectorAll(".aed-item").forEach(it=>{const select=()=>{
+  box.querySelectorAll(".aed-item").forEach(it=>{const select=ev=>{
+    if(ev&&ev.target&&ev.target.closest&&ev.target.closest("[data-guide-product],[data-guide-common]"))return; // 사용법 버튼은 지도 이동 없이 사용법만 연다
     const d=Store.getDevice(it.dataset.id);if(!d||(d.demo&&!isDemoMode()))return;
     if(_map){_map.setView([Number(d.lat),Number(d.lng)],16);_markers[d.id]&&_markers[d.id].openPopup();}
     else{$("#map")?.querySelectorAll("[data-static-id]").forEach(marker=>marker.classList.toggle("active",marker.dataset.staticId===d.id));}
     box.querySelectorAll(".aed-item").forEach(x=>x.classList.remove("active"));it.classList.add("active");
-  };it.addEventListener("click",select);it.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select();}});});
+  };it.addEventListener("click",select);it.addEventListener("keydown",e=>{if(e.target===it&&(e.key==="Enter"||e.key===" ")){e.preventDefault();select();}});});
 }
 /* ------------------------------------------------------------
    공공 AED 데이터베이스(Cloudflare D1, SafeMap 전국 데이터) 레이어 — 건수는 조회한 실제 집계로만 표시
@@ -1328,10 +1428,11 @@ function dbPopupHtml(a){
   const device=[a.source_maker,a.source_model].filter(Boolean).join(" ");
   const dist=a.distance_m!=null&&Number.isFinite(Number(a.distance_m))?` · ${_dbOriginLabel} 직선거리 ${fmtDist(a.distance_m)}`:"";
   return `<div style="min-width:200px"><b>${esc(a.name)}</b><br>
-    <span style="font-size:12px;color:#3fc7c9;font-weight:600">공공데이터 설치 위치 (SafeMap)</span><br>
+    <span style="font-size:12px;color:var(--teal);font-weight:600">공공데이터 설치 위치 (SafeMap)</span><br>
     <span style="font-size:12px;color:var(--text-2)">${esc(a.address)}</span><br>
     ${a.detail_address?`<span style="font-size:12px;color:var(--text-2)">상세 위치: ${esc(a.detail_address)}</span><br>`:""}
-    ${device?`<span style="font-size:12px;color:var(--text-2)">기기: ${esc(device)}</span><br>`:""}
+    ${device?`<span style="font-size:12px;color:var(--text-2)">제조사·모델: ${esc(device)}</span><br>`:""}
+    ${dbGuideHtml(a)}
     <span style="font-size:12px;color:var(--muted);font-weight:600;display:block;margin-top:8px">기관 확인 정보</span>
     <span class="badge neutral">출입: 출입 미확인</span> <span class="badge neutral">기기: 상태 미확인</span><br>
     <span style="font-size:12px;color:var(--muted)">기관이 확인한 운영시간·점검 기록이 없습니다.</span><br>
@@ -1350,14 +1451,16 @@ function renderDbItems(items,message){
       <div class="ai-top"><strong>${esc(a.name)}</strong><span class="badge neutral">상태 미확인</span></div>
       <div class="addr">${esc(a.address)}</div>
       ${a.detail_address?`<div class="addr">${esc(a.detail_address)}</div>`:""}
+      ${dbGuideHtml(a)}
       ${a.distance_m!=null?`<div class="meta"><span>${_dbOriginLabel} 직선거리 ${fmtDist(a.distance_m)}</span></div>`:""}
     </div>`).join("")+(items.length>shown.length?`<div class="db-note">가까운 순 ${DB_LIST_LIMIT}곳만 목록에 표시합니다. 나머지는 지도에서 확인하세요.</div>`:"")
     :`<div class="db-note">${dbHiddenReason()?esc(dbHiddenReason()):_dbItems.length?"DB 조회 성공 · 검색어·상태 필터에 맞는 공공 AED 0건":"DB 조회 성공 · 이 지도 범위의 공공 AED 0건"}</div>`);
-  box.querySelectorAll("[data-db-id]").forEach(it=>{const select=()=>{
+  box.querySelectorAll("[data-db-id]").forEach(it=>{const select=ev=>{
+    if(ev&&ev.target&&ev.target.closest&&ev.target.closest("[data-guide-product],[data-guide-common]"))return;
     const a=_dbItems.find(x=>String(x.id)===it.dataset.dbId);if(!a)return;_dbActiveId=a.id;
     box.querySelectorAll(".db-item").forEach(x=>x.classList.remove("active"));it.classList.add("active");
     if(_map){_map.setView([Number(a.latitude),Number(a.longitude)],Math.max(_map.getZoom(),17));_dbMarkers[a.id]&&_dbMarkers[a.id].openPopup();}
-  };it.addEventListener("click",select);it.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select();}});});
+  };it.addEventListener("click",select);it.addEventListener("keydown",e=>{if(e.target===it&&(e.key==="Enter"||e.key===" ")){e.preventDefault();select();}});});
 }
 function renderDbLayer(){
   const items=dbVisibleItems();
@@ -1521,9 +1624,32 @@ Views.status=function(host){
   const devices=publicDevices();
   const stat={ok:0,warn:0,danger:0};
   devices.forEach(d=>stat[deviceStatus(d).level]++);
-  const sorted=devices.slice().sort((a,b)=>{
-    const o={danger:0,warn:1,ok:2};return o[deviceStatus(a).level]-o[deviceStatus(b).level];
-  });
+  const LV={danger:0,warn:1,ok:2},urgency=devices.slice().sort((a,b)=>LV[deviceStatus(a).level]-LV[deviceStatus(b).level]);
+  const usable=new Set(devices.filter(isUsableNow).map(d=>d.id)),inspected=new Set(devices.filter(hasInspection).map(d=>d.id));
+  const counts={all:devices.length,usable:usable.size,inspected:inspected.size};
+  // 지도 화면과 같은 탭: 전체(시급순) / 사용 가능 / 가까운 순 / 점검 유무
+  const renderRows=()=>{
+    let list=urgency;
+    if(_listTab==="usable")list=list.filter(d=>usable.has(d.id));
+    else if(_listTab==="inspect")list=list.filter(d=>inspected.has(d.id)===(_inspectFilter==="yes"));
+    const ref=_listTab==="all"?null:listRefPoint();
+    let dist=null;
+    if(ref){dist=new Map();list.forEach(d=>{const m=distanceMeters(ref.lat,ref.lng,Number(d.lat),Number(d.lng));dist.set(d.id,Number.isFinite(m)?m:Infinity);});list=list.slice().sort((a,b)=>dist.get(a.id)-dist.get(b.id));}
+    renderListTabs(counts,ref,"#statusTabs");
+    $("#statusCount").textContent=`${list.length.toLocaleString("ko-KR")}대 표시 / 전체 ${devices.length.toLocaleString("ko-KR")}대 · ${ref?"가까운 순":"점검 필요한 기기부터"}`;
+    $("#statusHead").innerHTML=`<th>설치 장소</th>${dist?"<th>직선거리</th>":""}<th>출입 / 기기</th><th>관리 상태</th><th>최근 점검일</th><th>배터리</th><th>패드</th>`;
+    const empty=LIST_EMPTY[_listTab]||["표시할 기기가 없습니다",""];
+    $("#statusRows").innerHTML=list.length?list.map(d=>{const st=deviceStatus(d);const last=Store.lastInspection(d);const dm=dist?dist.get(d.id):null;
+          return `<tr>
+            <td><strong>${esc(d.name)}</strong> ${demoTag(d)}<br><span class="muted" style="font-size:12px">${esc(d.address)}</span></td>
+            ${dist?`<td class="mono">${Number.isFinite(dm)?fmtDist(dm):'<span class="muted">좌표 없음</span>'}</td>`:""}
+            <td><div class="reco-badges">${accessBadge(accessStatus(d))}${conditionBadge(deviceCondition(d))}</div></td>
+            <td>${statusBadge(st,st.code==="normal"?"사용 가능":st.label)}</td>
+            <td>${last?`${last.date}<br><span class="muted" style="font-size:12px">${daysBetween(last.date,todayStr())}일 전</span>`:`<span class="muted">기록 없음</span>`}</td>
+            <td>${citizenExpiry(d.battery_expiry)}</td>
+            <td>${citizenExpiry(d.pad_expiry)}</td>
+          </tr>`;}).join(""):`<tr><td colspan="${dist?7:6}" style="text-align:center;padding:32px 12px"><b>${empty[0]}</b><br><span class="muted" style="font-size:12px">${empty[1]}</span></td></tr>`;
+  };
   host.innerHTML=`
     <div class="page-head">
       <div><h1>AED 점검 현황</h1><p>우리 동네 AED가 최근에 점검됐는지 확인하세요. 안심하고 사용할 수 있는 상태를 공개합니다</p></div>
@@ -1542,21 +1668,14 @@ Views.status=function(host){
     <div class="card pad">
       <div class="page-head" style="margin-bottom:12px"><div><h1 style="font-size:16px">기기별 점검 상태</h1></div>
         <span class="muted" style="font-size:12px">기준일 ${todayStr()}</span></div>
-      <div class="table-wrap"><table class="table"><thead><tr>
-        <th>설치 장소</th><th>출입 / 기기</th><th>관리 상태</th><th>최근 점검일</th><th>배터리</th><th>패드</th></tr></thead><tbody>
-        ${sorted.map(d=>{const st=deviceStatus(d);const last=Store.lastInspection(d);
-          return `<tr>
-            <td><strong>${esc(d.name)}</strong> ${demoTag(d)}<br><span class="muted" style="font-size:12px">${esc(d.address)}</span></td>
-            <td><div class="reco-badges">${accessBadge(accessStatus(d))}${conditionBadge(deviceCondition(d))}</div></td>
-            <td>${statusBadge(st,st.code==="normal"?"사용 가능":st.label)}</td>
-            <td>${last?`${last.date}<br><span class="muted" style="font-size:12px">${daysBetween(last.date,todayStr())}일 전</span>`:`<span class="muted">기록 없음</span>`}</td>
-            <td>${citizenExpiry(d.battery_expiry)}</td>
-            <td>${citizenExpiry(d.pad_expiry)}</td>
-          </tr>`;}).join("")}
-      </tbody></table></div>
+      <div class="list-tabs-wrap status-tabs" id="statusTabs"></div>
+      <div class="filter-summary" id="statusCount"></div>
+      <div class="table-wrap"><table class="table"><thead><tr id="statusHead"></tr></thead><tbody id="statusRows"></tbody></table></div>
       <p class="muted" style="font-size:12px;margin-top:12px">점검 기록은 설치기관 담당자가 입력합니다. 상태가 '점검 필요'인 기기는 관리기관이 조치 중일 수 있습니다.</p>
     </div>`;
   host.querySelector("[data-go]").addEventListener("click",()=>go("map"));
+  bindListTabs(host.querySelector("#statusTabs"),renderRows);
+  renderRows();
 };
 function citizenExpiry(date){
   if(!date)return `<span class="muted">-</span>`;
@@ -2635,6 +2754,7 @@ function recoCardHtml(c,rank){
     <div class="reco-dist">직선거리 ${fmtDist(c.dist)}</div>
     ${route.length?`<div class="route-inline" aria-label="현장 경로">${route.map((x,i)=>`<span class="${i===route.length-1?"box":""}">${esc(x)}</span>`).join('<span class="sep">→</span>')}</div>`:""}
     <div class="reco-badges">${accessBadge(c.access)}${conditionBadge(c.cond)}</div>
+    ${isLocal?deviceGuideHtml(d):dbGuideHtml(c.item)}
     <div class="reco-why"><b>${c.group==="excluded"?"제외 사유":c.group==="confirmed"?"추천 이유":"확인 필요"}</b><ul>${c.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
     ${c.approved&&c.approved.length?`<div class="reco-why warn"><b>승인된 현장 제보</b><ul>${c.approved.slice(0,2).map(r=>`<li>${esc(r.publicNote||REPORT_TYPES[r.type])} (${fmtSeoul(r.reviewedAt)})</li>`).join("")}</ul></div>`:""}
     <div class="reco-meta">출처: ${esc(c.source)}<br>마지막 확인: ${esc(c.lastChecked)}</div>
@@ -2686,7 +2806,7 @@ async function runRecommendations(ref,resetSkip){
   _recoState.result=result;_recoState.phase="done";renderRecoPanel();
   if(_map&&window.L){if(_userMarker)_map.removeLayer(_userMarker);_userMarker=L.circleMarker([ref.lat,ref.lng],{radius:9,color:"#2f6bff",fillColor:"#2f6bff",fillOpacity:.9,weight:3}).addTo(_map).bindTooltip(ref.label);}
   _userLoc=window.L&&typeof L.latLng==="function"?L.latLng(ref.lat,ref.lng):{lat:ref.lat,lng:ref.lng};
-  if(activeView==="map"&&_mapApplyFilters&&_listTab!=="all"&&$("#listTabs"))_mapApplyFilters(); // 기준 위치가 바뀌면 거리순 다시 계산
+  if(activeView==="map"&&_listRerender&&_listTab!=="all"&&$("#listTabs"))_listRerender(); // 기준 위치가 바뀌면 거리순 다시 계산
   return result;
 }
 async function recoUseMyLocation(){
@@ -2846,12 +2966,20 @@ Views.reports=function(host){
 
 /* ---------- boot ---------- */
 const _ic=$("#infoChip");if(_ic){_ic.addEventListener("click",openInfoModal);_ic.innerHTML=isDemoMode()?'<span class="dot warn"></span>시연 모드 · 로컬 저장 ⓘ':'<span class="dot ok"></span>운영 모드 · 로컬 저장 ⓘ';}
+/* 화이트/블랙 모드 전환 (브라우저에 저장) */
+function currentTheme(){return document.documentElement.getAttribute("data-theme")==="light"?"light":"dark";}
+function renderThemeToggle(){const b=$("#themeToggle");if(!b)return;const light=currentTheme()==="light";
+  b.innerHTML=light?`${ico("moon")} 블랙 모드`:`${ico("sun")} 화이트 모드`;b.setAttribute("aria-label",light?"블랙 모드로 전환":"화이트 모드로 전환");b.title=b.getAttribute("aria-label");}
+function setTheme(t){document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("aedcare.theme",t);}catch(e){}renderThemeToggle();}
+const _themeBtn=$("#themeToggle");if(_themeBtn){_themeBtn.addEventListener("click",()=>setTheme(currentTheme()==="light"?"dark":"light"));renderThemeToggle();}
 const _topExport=$("#topCsvExport");if(_topExport)_topExport.addEventListener("click",exportAllDevicesCsv);
 if(isDemoMode())ensureDemoData();
 // 지도 팝업 안 버튼(Leaflet이 동적으로 만드는 DOM)은 위임 이벤트로 처리
 document.addEventListener("click",e=>{
   const det=e.target.closest&&e.target.closest("[data-open-detail]");if(det){openDeviceDetail(det.dataset.openDetail);return;}
-  const reg=e.target.closest&&e.target.closest("[data-pub-register]");if(reg)openDeviceFromPublic(reg.dataset.pubRegister);
+  const reg=e.target.closest&&e.target.closest("[data-pub-register]");if(reg){openDeviceFromPublic(reg.dataset.pubRegister);return;}
+  const gp=e.target.closest&&e.target.closest("[data-guide-product]");if(gp){openProductGuide(gp.dataset.guideProduct);return;}
+  const gc=e.target.closest&&e.target.closest("[data-guide-common]");if(gc){openCommonGuide(gc.dataset.guideCommon);return;}
 });
 // 다른 탭(관리자 화면)에서 상태를 바꾸면 시민 화면에 바로 반영
 window.addEventListener("storage",e=>{
